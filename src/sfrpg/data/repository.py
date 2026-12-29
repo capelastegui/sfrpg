@@ -261,6 +261,21 @@ def validate() -> list[str]:
     return sorted(set(issues))
 
 
+def validate_monsters() -> list[str]:
+    """Report incomplete monster card headings, one warning per record."""
+    issues = []
+    for table, required in [
+        ("monster_races", ("Name", "Size", "Type")),
+        ("monster_classes", ("Name", "Role")),
+    ]:
+        for number, row in enumerate(read_monster_csv(table), start=1):
+            missing = [field for field in required if not row.get(field)]
+            if missing:
+                label = repr(row["Name"]) if row.get("Name") else f"record {number}"
+                issues.append(f"{table}.csv: {label} missing {', '.join(missing)}")
+    return issues
+
+
 def unmapped_powers() -> list[str]:
     mapped = {r["power_id"] for r in read_csv("power_map")}
     return sorted(set(_powers_by_id()) - mapped)

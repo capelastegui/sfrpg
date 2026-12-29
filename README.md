@@ -36,7 +36,7 @@ Requires [uv](https://docs.astral.sh/uv/).
 uv sync
 uv run mkdocs serve                       # live preview at http://127.0.0.1:8000
 uv run mkdocs build --strict              # static site in site/
-uv run sfrpg check                        # report broken ids / duplicates in data/
+uv run sfrpg check                        # report broken ids, duplicates and missing monster fields
 uv run sfrpg pages                        # standalone HTML per class, origin and monster group
 uv run sfrpg sheet examples/grok.yaml     # character sheet from YAML
 uv run sfrpg pdf --html-only              # printable book as a single HTML file

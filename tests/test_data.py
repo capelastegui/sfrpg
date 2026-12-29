@@ -1,5 +1,7 @@
 import pytest
+from typer.testing import CliRunner
 
+from sfrpg.cli import app
 from sfrpg.data import loader
 from sfrpg.data import repository as repo
 
@@ -73,3 +75,38 @@ def test_monster_filters():
     assert heroic and all(float(r["Level"]) <= 10 for r in heroic)
     mixed = repo.monster_races("Standard", ["Aberration", "Plant", "Ooze"])
     assert {r["subcategory"] for r in mixed} <= {"Aberration", "Plant", "Ooze"}
+
+
+def test_missing_monster_fields(tmp_path, monkeypatch):
+    folder = tmp_path / "monsters"
+    folder.mkdir()
+    (folder / "monster_races.csv").write_text(
+        "Name,Size,Type,Reach\n# section,,,\nA,Small,Beast,\nB,NA,  ,\nC,Large\n"
+    )
+    (folder / "monster_classes.csv").write_text("Name,Role\nD,N/A\n,Leader\n")
+    monkeypatch.setattr(loader, "DATA_DIR", tmp_path)
+    loader.read_csv.cache_clear()
+    try:
+        issues = repo.validate_monsters()
+    finally:
+        loader.read_csv.cache_clear()
+
+    assert issues == [
+        "monster_races.csv: 'B' missing Size, Type",
+        "monster_races.csv: 'C' missing Type",
+        "monster_classes.csv: 'D' missing Role",
+        "monster_classes.csv: record 2 missing Name",
+    ]
+
+
+@pytest.mark.parametrize(("args", "exit_code"), [([], 0), (["--strict"], 1)])
+def test_check_reports_missing_monster_column(monkeypatch, args, exit_code):
+    rows = {"monster_races": ({"Name": "A", "Size": "Small"},), "monster_classes": ()}
+    monkeypatch.setattr(repo, "read_monster_csv", rows.__getitem__)
+    monkeypatch.setattr(repo, "validate", lambda: [])
+    monkeypatch.setattr(repo, "unmapped_powers", lambda: [])
+
+    result = CliRunner().invoke(app, ["check", *args])
+    assert result.exit_code == exit_code
+    assert "monster_races.csv: 'A' missing Type" in result.output
+    assert "1 problem(s) found." in result.output

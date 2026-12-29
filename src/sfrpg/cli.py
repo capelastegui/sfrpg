@@ -16,8 +16,8 @@ BUILD_DIR = outputs.ROOT / "build"
 
 @app.command()
 def check(strict: bool = typer.Option(False, help="Exit with an error if problems are found.")):
-    """Report referential-integrity problems in the CSV data."""
-    issues = repo.validate()
+    """Report broken references, duplicates and missing monster fields in the CSV data."""
+    issues = repo.validate() + repo.validate_monsters()
     for issue in issues:
         typer.echo(issue)
     unmapped = repo.unmapped_powers()
